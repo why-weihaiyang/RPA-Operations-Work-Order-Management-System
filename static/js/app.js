@@ -84,7 +84,7 @@ function loadPage(name) {
   });
 
   var pageFile = isListPage(name) ? 'list' : name;
-  return fetch('/static/pages/' + pageFile + '.html')
+  return fetch('/static/pages/' + pageFile + '.html?v=' + Date.now(), { cache: 'no-store' })
     .then(function (r) {
       if (!r.ok) throw new Error('页面加载失败');
       return r.text();

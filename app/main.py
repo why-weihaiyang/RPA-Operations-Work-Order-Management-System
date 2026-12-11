@@ -82,7 +82,7 @@ def normalize_order_data(order: OrderIn) -> dict:
     if order.order_type == "maintenance":
         data.pop("project_name", None)
 
-    # 原始/变更：结算状态仅「未结算 / 已结算」；验收状态含「已上线」
+    # 原始/变更：结算状态仅「未结算 / 已结算」
     if order.order_type in ("original", "change"):
         s = (data.get("status") or "").strip()
         data["status"] = "已结算" if s == "已结算" else "未结算"
@@ -90,9 +90,10 @@ def normalize_order_data(order: OrderIn) -> dict:
         if not (data.get("status") or "").strip():
             data["status"] = "待确认"
 
+    # 原始需求验收状态：待开发 / 未上线 / 已上线 / 未验收 / 已验收
     if order.order_type == "original":
         accept = (data.get("accept_status") or "").strip()
-        if accept not in ("未验收", "已上线", "已验收"):
+        if accept not in ("待开发", "未上线", "已上线", "未验收", "已验收"):
             data["accept_status"] = "未验收"
 
     data["amount"] = calc_amount(data.get("person_days") or 0, order.unit_price)

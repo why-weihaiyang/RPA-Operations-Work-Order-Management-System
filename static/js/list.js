@@ -26,6 +26,8 @@ function acceptTag(status) {
   var cls = 'tag-status';
   if (status === '已验收') cls = 'tag-status done';
   else if (status === '已上线') cls = 'tag-cat-biz';
+  else if (status === '待开发') cls = 'tag-cat-other';
+  else if (status === '未上线') cls = 'tag-cx-mid';
   return '<span class="tag ' + cls + '">' + escapeHtml(status || '-') + '</span>';
 }
 
