@@ -1,0 +1,48 @@
+<!-- 分页面：原始需求录入（由主页面 index.html 动态加载） -->
+<div class="panel">
+  <div class="panel-title">原始需求录入（新立项 RPA 流程开发）</div>
+  <form id="form-original" class="form-grid" novalidate data-type="original">
+    <div class="form-item"><label>项目名称<span class="req">*</span></label>
+      <input type="text" name="project_name" list="dl-projects" required></div>
+    <div class="form-item"><label>客户名称<span class="req">*</span></label>
+      <select name="customer_name" required><option value="">请选择客户（先到客户管理新增）</option></select></div>
+    <div class="form-item"><label>流程名称</label>
+      <input type="text" name="process_name" list="dl-processes" placeholder="如：国资委快报-报表制作上传流程"></div>
+    <div class="form-item"><label>参与人员</label>
+      <input type="text" name="participants" list="dl-persons" placeholder="多人用逗号分隔"></div>
+    <div class="form-item"><label>合同编号</label>
+      <input type="text" name="contract_no"></div>
+    <div class="form-item"><label>立项日期<span class="req">*</span></label>
+      <input type="date" name="start_date" required></div>
+    <div class="form-item full"><label>需求描述</label>
+      <textarea name="requirement_desc" rows="3" placeholder="流程要实现的功能、涉及系统、输入输出等"></textarea></div>
+    <div class="form-item"><label>开发人天<span class="req">*</span></label>
+      <input type="number" name="person_days" min="0" step="0.5" required></div>
+    <div class="form-item"><label>人天单价（元/人天）<span class="req">*</span></label>
+      <input type="number" name="unit_price" min="0" step="0.01" value="1500" required>
+      <div class="field-hint">选择客户后自动匹配「客户需求单价」，可手动调整</div></div>
+    <div class="form-item"><label>验收状态</label>
+      <select name="accept_status">
+        <option>未验收</option>
+        <option>已上线</option>
+        <option>已验收</option>
+      </select></div>
+    <div class="form-item"><label>验收日期</label>
+      <input type="date" name="accept_date"></div>
+    <div class="form-item"><label>结算状态</label>
+      <select name="status">
+        <option>未结算</option>
+        <option>已结算</option>
+      </select></div>
+    <div class="form-item"><label>金额（自动计算）</label>
+      <div class="total-preview">¥0.00</div></div>
+    <div class="form-item full"><label>备注</label>
+      <input type="text" name="remark" placeholder="选填"></div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary submit-btn">提交录入</button>
+      <button type="button" class="btn btn-outline reset-btn">清空表单</button>
+      <button type="button" class="btn btn-outline cancel-edit-btn hidden">取消编辑</button>
+      <span class="editing-tip hidden">正在编辑已有工单，提交后将覆盖原记录</span>
+    </div>
+  </form>
+</div>

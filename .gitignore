@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+
+# Local runtime / IDE
+data/
+*.db
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

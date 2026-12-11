@@ -1,0 +1,76 @@
+<!-- 分页面：日常维护录入（对齐《日常运维记录表》模板） -->
+<div class="panel">
+  <div class="panel-title">日常运维记录录入（对齐运维记录表模板）</div>
+  <form id="form-maintenance" class="form-grid" novalidate data-type="maintenance">
+
+    <div class="form-item"><label>客户名称<span class="req">*</span></label>
+      <select name="customer_name" required><option value="">请选择客户（先到客户管理新增）</option></select></div>
+    <div class="form-item"><label>业务平台<span class="req">*</span></label>
+      <input type="text" name="process_name" list="dl-processes" placeholder="如：财务凭证生成、国资委快报、码头电子发票打印流程" required></div>
+
+    <div class="form-item"><label>问题类别<span class="req">*</span></label>
+      <select name="issue_category">
+        <option>技术问题</option>
+        <option>业务问题</option>
+        <option>其他</option>
+      </select></div>
+    <div class="form-item"><label>问题反馈时间<span class="req">*</span></label>
+      <input type="date" name="maintain_date" required></div>
+
+    <div class="form-item full"><label>问题现象描述及频次<span class="req">*</span></label>
+      <textarea name="issue_desc" rows="3" placeholder="如：元素点击失败；打印机异常；数据计算错误……并说明出现频次" required></textarea></div>
+
+    <div class="form-item"><label>问题处理人<span class="req">*</span></label>
+      <input type="text" name="participants" list="dl-persons" placeholder="如：刘启涛、魏海洋" required></div>
+    <div class="form-item"><label>问题状态</label>
+      <select name="issue_status">
+        <option>解决中</option>
+        <option>已解决</option>
+        <option>无法解决</option>
+      </select></div>
+
+    <div class="form-item full"><label>解决方案</label>
+      <textarea name="resolve_result" rows="3" placeholder="处理方式与结果，如：修改代码增加判断条件；需人工清理数据……"></textarea></div>
+
+    <div class="form-item"><label>解决时间</label>
+      <input type="date" name="resolve_date"></div>
+    <div class="form-item"><label>问题复杂度</label>
+      <select name="complexity">
+        <option>中</option>
+        <option>高</option>
+        <option>低</option>
+      </select></div>
+
+    <div class="form-item"><label>是否客户主动提出</label>
+      <select name="customer_raised">
+        <option>是</option>
+        <option>否</option>
+      </select></div>
+    <div class="form-item"><label>工作时长（小时）<span class="req">*</span></label>
+      <input type="number" name="work_hours" min="0" step="0.5" placeholder="如：1、2、3" required></div>
+
+    <div class="form-item"><label>人天单价（元/人天）</label>
+      <input type="number" name="unit_price" min="0" step="0.01" value="1500">
+      <div class="field-hint">选择客户后自动匹配「客户维保单价」，可手动调整</div></div>
+    <div class="form-item"><label>金额（自动计算）</label>
+      <div class="total-preview">¥0.00</div>
+      <div class="field-hint">按 8 小时 = 1 人天 自动换算，金额 = 人天 × 单价</div></div>
+
+    <div class="form-item"><label>工单结算状态</label>
+      <select name="status"><option>待确认</option><option>已确认</option><option>已结算</option></select></div>
+
+    <div class="form-item full"><label>备注</label>
+      <input type="text" name="remark" placeholder="选填"></div>
+
+    <!-- 兼容旧字段，隐藏提交 -->
+    <input type="hidden" name="maintain_type" value="故障处理">
+    <input type="hidden" name="person_days" value="0">
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary submit-btn">提交录入</button>
+      <button type="button" class="btn btn-outline reset-btn">清空表单</button>
+      <button type="button" class="btn btn-outline cancel-edit-btn hidden">取消编辑</button>
+      <span class="editing-tip hidden">正在编辑已有工单，提交后将覆盖原记录</span>
+    </div>
+  </form>
+</div>

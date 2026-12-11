@@ -1,0 +1,64 @@
+<!-- 分页面：客户管理（客户基础信息维护，由主页面 index.html 动态加载） -->
+<div class="panel">
+  <div class="panel-head">
+    <div class="panel-title">客户管理</div>
+    <div class="panel-sub">维护客户名称、来源、等级与两类单价</div>
+  </div>
+
+  <!-- 新增 / 编辑客户 -->
+  <div class="query-panel">
+    <div class="query-row">
+      <div class="query-item grow">
+        <label>客户名称<span class="req">*</span></label>
+        <input type="text" id="c-name" placeholder="如：宁波兴港国际船舶代理有限公司">
+      </div>
+      <div class="query-item">
+        <label>客户来源</label>
+        <input type="text" id="c-source" placeholder="如：转介绍 / 招投标 / 老客户">
+      </div>
+      <div class="query-item">
+        <label>客户等级</label>
+        <select id="c-level">
+          <option value="">请选择</option>
+          <option value="A">A</option>
+          <option value="B">B</option>
+          <option value="C">C</option>
+          <option value="D">D</option>
+        </select>
+      </div>
+      <div class="query-item">
+        <label>客户需求单价</label>
+        <input type="number" id="c-demandPrice" min="0" step="0.01" placeholder="元/人天">
+      </div>
+    </div>
+    <div class="query-row compact">
+      <div class="query-item">
+        <label>客户维保单价</label>
+        <input type="number" id="c-maintPrice" min="0" step="0.01" placeholder="元/人天">
+      </div>
+      <div class="query-actions">
+        <button class="btn btn-primary btn-sm" id="c-submitBtn">新增客户</button>
+        <button class="btn btn-outline btn-sm hidden" id="c-cancelBtn">取消编辑</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 客户列表 -->
+  <div class="table-shell">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>ID</th>
+          <th>客户名称</th>
+          <th>客户来源</th>
+          <th class="num">客户需求单价</th>
+          <th class="num">客户维保单价</th>
+          <th>客户等级</th>
+          <th>操作</th>
+        </tr></thead>
+        <tbody id="customerTbody"></tbody>
+      </table>
+      <div class="empty hidden" id="customerEmpty">暂无客户，请在上方新增。</div>
+    </div>
+  </div>
+</div>

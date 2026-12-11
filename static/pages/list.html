@@ -1,0 +1,96 @@
+<!-- 分页面：工单列表（按侧边栏类型进入；列结构按类型动态渲染） -->
+<div class="panel">
+  <div class="panel-head">
+    <div class="panel-title" id="listPageTitle">工单列表</div>
+    <div class="panel-sub" id="listPageSub">按当前工单类型展示专属字段</div>
+  </div>
+
+  <!-- 高级查询 -->
+  <div class="query-panel">
+    <div class="query-row">
+      <div class="query-item" id="q-statusWrap">
+        <label id="q-statusLabel">结算状态</label>
+        <select id="q-status">
+          <option value="">全部状态</option>
+        </select>
+      </div>
+      <div class="query-item original-only hidden" id="q-acceptWrap">
+        <label>验收状态</label>
+        <select id="q-acceptStatus">
+          <option value="">全部验收状态</option>
+          <option>未验收</option>
+          <option>已上线</option>
+          <option>已验收</option>
+        </select>
+      </div>
+      <div class="query-item maint-only hidden">
+        <label>问题类别</label>
+        <select id="q-issueCategory">
+          <option value="">全部类别</option>
+          <option>技术问题</option>
+          <option>业务问题</option>
+          <option>其他</option>
+        </select>
+      </div>
+      <div class="query-item maint-only hidden">
+        <label>问题状态</label>
+        <select id="q-issueStatus">
+          <option value="">全部问题状态</option>
+          <option>解决中</option>
+          <option>已解决</option>
+          <option>无法解决</option>
+        </select>
+      </div>
+      <div class="query-item">
+        <label id="q-dateLabel">业务日期</label>
+        <div class="date-range">
+          <input type="date" id="q-dateFrom" title="开始日期">
+          <span>至</span>
+          <input type="date" id="q-dateTo" title="结束日期">
+        </div>
+      </div>
+      <div class="query-item">
+        <label>客户名称</label>
+        <select id="q-customer"><option value="">全部客户</option></select>
+      </div>
+    </div>
+    <div class="query-row compact">
+      <div class="query-item grow">
+        <label>关键字</label>
+        <input type="search" id="searchInput" placeholder="搜索">
+      </div>
+      <div class="query-actions">
+        <button class="btn btn-primary btn-sm" id="queryBtn">查询</button>
+        <button class="btn btn-outline btn-sm" id="resetQueryBtn">重置</button>
+        <button class="btn btn-outline btn-sm" id="exportExcelBtn">导出 Excel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 数据表格（表头/表体按类型动态生成） -->
+  <div class="table-shell">
+    <div class="table-wrap">
+      <table id="listTable">
+        <thead id="recordThead"></thead>
+        <tbody id="recordTbody"></tbody>
+        <tfoot id="recordTfoot"></tfoot>
+      </table>
+      <div class="empty hidden" id="listEmpty">没有符合条件的工单，请调整查询条件或先录入。</div>
+    </div>
+  </div>
+
+  <!-- 分页栏 -->
+  <div class="pagination">
+    <span id="pageInfo">共 0 条</span>
+    <select id="pageSize" title="每页显示条数">
+      <option value="10">10 条/页</option>
+      <option value="20">20 条/页</option>
+      <option value="50">50 条/页</option>
+      <option value="all">全部</option>
+    </select>
+    <div class="spacer"></div>
+    <button class="btn btn-outline btn-sm" id="prevPage">上一页</button>
+    <span class="page-num" id="pageNum">1 / 1</span>
+    <button class="btn btn-outline btn-sm" id="nextPage">下一页</button>
+  </div>
+</div>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPA 运维工单管理系统</title>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ===== 左侧导航栏（主页面框架，所有分页面共享） ===== -->
+  <aside class="sidebar">
+    <div class="logo">RPA 运维<br>工单管理系统</div>
+    <nav class="menu tabs">
+      <div class="menu-group">录入中心</div>
+      <button class="active" data-tab="original">原始需求录入</button>
+      <button data-tab="change">变更需求录入</button>
+      <button data-tab="maintenance">日常维护录入</button>
+      <div class="menu-group">查询统计</div>
+      <div class="menu-sub-group">工单列表</div>
+      <button class="menu-sub" data-tab="list-original">原始需求</button>
+      <button class="menu-sub" data-tab="list-change">变更需求</button>
+      <button class="menu-sub" data-tab="list-maintenance">日常维护</button>
+      <button data-tab="stats">数据汇算</button>
+      <div class="menu-group">基础数据</div>
+      <button data-tab="customers">客户管理</button>
+    </nav>
+    <div class="year-box">
+      <span>汇算年度</span>
+      <select id="yearSelect"><option value="all">全部年度</option></select>
+    </div>
+  </aside>
+
+  <!-- ===== 右侧内容区 ===== -->
+  <main class="main">
+
+    <!-- 年度总览（全局共享） -->
+    <div class="summary-cards">
+      <div class="stat-card"><div class="num" id="statCount">0</div><div class="label">工单总数</div></div>
+      <div class="stat-card"><div class="num" id="statDays">0</div><div class="label">总人天</div></div>
+      <div class="stat-card money"><div class="num" id="statAmount">¥0.00</div><div class="label">总金额</div></div>
+      <div class="stat-card maint"><div class="num" id="statMaintCount">0</div><div class="label">日常维护工单</div></div>
+    </div>
+
+    <!-- 分页面注入点：pages/*.html 动态加载到这里 -->
+    <div id="content"></div>
+
+  </main>
+</div>
+
+<!-- 历史输入自动补全（全局共享，分页面表单通过 list 属性引用） -->
+<datalist id="dl-projects"></datalist>
+<datalist id="dl-customers"></datalist>
+<datalist id="dl-processes"></datalist>
+<datalist id="dl-persons"></datalist>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

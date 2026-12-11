@@ -1,0 +1,69 @@
+<!-- 分页面：年底汇算（由主页面 index.html 动态加载） -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <div class="panel-title">数据汇算</div>
+      <div class="panel-sub" style="margin-top:6px;padding-left:12px">以下统计基于当前选中的汇算年度</div>
+    </div>
+    <button class="btn btn-outline btn-sm" id="exportExcelBtn2">导出年度 Excel（含明细+汇总）</button>
+  </div>
+
+  <div class="stats-section">
+    <h3>按工单类型汇总</h3>
+    <div class="table-shell">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>工单类型</th><th class="num">工单数</th><th class="num">总人天</th><th class="num">总金额(元)</th></tr></thead>
+          <tbody id="statTypeTbody"></tbody>
+          <tfoot id="statTypeTfoot"></tfoot>
+        </table>
+        <div class="empty hidden" id="statTypeEmpty">暂无数据</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-section">
+    <h3>按客户汇总</h3>
+    <div class="table-shell">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>客户名称</th><th class="num">工单数</th><th class="num">总人天</th><th class="num">总金额(元)</th></tr></thead>
+          <tbody id="statCustomerTbody"></tbody>
+          <tfoot id="statCustomerTfoot"></tfoot>
+        </table>
+        <div class="empty hidden" id="statCustomerEmpty">暂无数据</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-section">
+    <div class="stats-section-head">
+      <div>
+        <h3>按项目汇总</h3>
+        <div class="panel-sub" style="margin-top:4px;padding-left:0">仅统计原始需求与变更需求工单</div>
+      </div>
+      <label class="stats-filter">
+        <span>客户</span>
+        <select id="statProjectCustomer"><option value="">全部客户</option></select>
+      </label>
+    </div>
+    <div class="table-shell">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>项目名称</th>
+              <th id="statProjectCustomerCol">客户名称</th>
+              <th class="num">工单数</th>
+              <th class="num">总人天</th>
+              <th class="num">总金额(元)</th>
+            </tr>
+          </thead>
+          <tbody id="statProjectTbody"></tbody>
+          <tfoot id="statProjectTfoot"></tfoot>
+        </table>
+        <div class="empty hidden" id="statProjectEmpty">暂无数据</div>
+      </div>
+    </div>
+  </div>
+</div>
