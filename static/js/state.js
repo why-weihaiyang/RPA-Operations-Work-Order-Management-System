@@ -1,6 +1,6 @@
 /** 跨页面共享的可变状态 */
 export var state = {
-  currentPage: 'original',
+  currentPage: 'list-original',
   editingId: null,
   editingType: null,
   customerEditId: null,

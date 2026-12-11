@@ -1,8 +1,8 @@
 /** 工单列表页：三类工单各自独立列结构展示 */
-import { TYPE_NAMES, DATE_FIELDS } from './constants.js';
-import { $, toast, escapeHtml, fmtMoney, fmtDays, api } from './utils.js';
-import { state, bridge } from './state.js';
-import { loadCustomers, fillCustomerSelect } from './customers.js';
+import { TYPE_NAMES, DATE_FIELDS, ACCEPT_STATUSES } from './constants.js?v=20261211e';
+import { $, toast, escapeHtml, fmtMoney, fmtDays, api } from './utils.js?v=20261211e';
+import { state, bridge } from './state.js?v=20261211e';
+import { loadCustomers, fillCustomerSelect } from './customers.js?v=20261211e';
 
 function bizDate(o) { return o[DATE_FIELDS[o.order_type]] || ''; }
 
@@ -293,6 +293,14 @@ function applyTypeChrome(listType) {
   Array.prototype.forEach.call(document.querySelectorAll('.original-only'), function (el) {
     el.classList.toggle('hidden', listType !== 'original');
   });
+  var acceptSel = $('q-acceptStatus');
+  if (acceptSel) {
+    var prev = acceptSel.value || state.queryState.acceptStatus || '';
+    acceptSel.innerHTML = '<option value="">全部验收状态</option>' + ACCEPT_STATUSES.map(function (s) {
+      return '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>';
+    }).join('');
+    acceptSel.value = ACCEPT_STATUSES.indexOf(prev) >= 0 ? prev : '';
+  }
   renderHeaders();
 }
 
@@ -333,6 +341,12 @@ export function initListPage(fixedType) {
   });
   $('pageSize').addEventListener('change', function () { state.listState.page = 1; renderPage(); });
   $('exportExcelBtn').addEventListener('click', exportExcel);
+  var openEntryBtn = $('openEntryBtn');
+  if (openEntryBtn) {
+    openEntryBtn.addEventListener('click', function () {
+      bridge.openEntryModal(state.listPageType);
+    });
+  }
 
   renderList();
 }

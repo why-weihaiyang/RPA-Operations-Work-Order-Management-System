@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RPA 运维工单管理系统</title>
-<link rel="stylesheet" href="/static/css/style.css">
+<link rel="stylesheet" href="/static/css/style.css?v=20261211f">
 </head>
 <body>
 
@@ -14,13 +14,9 @@
   <aside class="sidebar">
     <div class="logo">RPA 运维<br>工单管理系统</div>
     <nav class="menu tabs">
-      <div class="menu-group">录入中心</div>
-      <button class="active" data-tab="original">原始需求录入</button>
-      <button data-tab="change">变更需求录入</button>
-      <button data-tab="maintenance">日常维护录入</button>
       <div class="menu-group">查询统计</div>
       <div class="menu-sub-group">工单列表</div>
-      <button class="menu-sub" data-tab="list-original">原始需求</button>
+      <button class="menu-sub active" data-tab="list-original">新增需求</button>
       <button class="menu-sub" data-tab="list-change">变更需求</button>
       <button class="menu-sub" data-tab="list-maintenance">日常维护</button>
       <button data-tab="stats">数据汇算</button>
@@ -58,6 +54,13 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="/static/js/app.js"></script>
+<div class="modal-mask hidden" id="entryModal" aria-hidden="true">
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+    <button type="button" class="modal-close" id="entryModalClose" aria-label="关闭">×</button>
+    <div id="entryModalBody"></div>
+  </div>
+</div>
+
+<script type="module" src="/static/js/app.js?v=20261211f"></script>
 </body>
 </html>

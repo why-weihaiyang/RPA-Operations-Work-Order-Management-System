@@ -68,6 +68,8 @@ class OrderIn(BaseModel):
     complexity: str = "中"
     customer_raised: str = "是"
     work_hours: float = 0
+    # 仅新增需求允许手改金额；未传时仍按人天 × 单价计算
+    amount: Optional[float] = None
 
 
 def calc_amount(person_days: float, unit_price: float) -> float:
@@ -96,7 +98,11 @@ def normalize_order_data(order: OrderIn) -> dict:
         if accept not in ("待开发", "未上线", "已上线", "未验收", "已验收"):
             data["accept_status"] = "未验收"
 
-    data["amount"] = calc_amount(data.get("person_days") or 0, order.unit_price)
+    calculated = calc_amount(data.get("person_days") or 0, order.unit_price)
+    if order.order_type == "original" and order.amount is not None:
+        data["amount"] = round(float(order.amount), 2)
+    else:
+        data["amount"] = calculated
     return data
 
 
@@ -621,12 +627,25 @@ def get_options():
 
 # ==================== 静态页面 ====================
 
+@app.middleware("http")
+async def disable_static_cache(request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/" or path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
+
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/")
 def index():
-    return FileResponse(os.path.join(STATIC_DIR, "index.html"))
+    return FileResponse(
+        os.path.join(STATIC_DIR, "index.html"),
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+    )
 
 
 if __name__ == "__main__":

@@ -151,6 +151,10 @@ body {
   border-radius: var(--radius-sm); padding: 9px 12px;
   font-size: 16px; font-weight: 700; color: var(--primary);
 }
+.form-item input.amount-input {
+  background: var(--primary-soft); border-color: #93c5fd;
+  font-size: 16px; font-weight: 700; color: var(--primary);
+}
 .form-actions {
   grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; margin-top: 6px;
 }
@@ -281,6 +285,40 @@ tfoot td {
 .query-actions {
   display: flex; gap: 8px; align-items: center; justify-content: flex-end;
   flex-wrap: wrap; padding-bottom: 1px;
+}
+.query-entry {
+  display: flex; align-items: flex-end; justify-content: flex-end;
+}
+
+/* ===== 录入遮罩层 ===== */
+.modal-mask {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(15, 23, 42, .48);
+  display: flex; justify-content: center; align-items: flex-start;
+  padding: 36px 18px; overflow-y: auto;
+}
+.modal-dialog {
+  position: relative; width: min(960px, 100%);
+  margin: auto; background: #fff; border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, .28);
+  animation: modalIn .18s ease;
+}
+.modal-dialog .panel {
+  box-shadow: none; border: none; background: transparent;
+  margin: 0;
+}
+.modal-close {
+  position: absolute; top: 14px; right: 14px; z-index: 1;
+  width: 32px; height: 32px; border: none; border-radius: 8px;
+  background: #f1f5f9; color: #334155; font-size: 20px; line-height: 1;
+  cursor: pointer; font-family: inherit;
+}
+.modal-close:hover { background: #e2e8f0; color: var(--text); }
+.modal-dialog .panel-title { padding-right: 40px; }
+body.modal-open { overflow: hidden; }
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
 
 /* ===== 分页栏 ===== */

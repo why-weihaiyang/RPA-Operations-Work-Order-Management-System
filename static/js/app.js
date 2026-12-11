@@ -2,15 +2,15 @@
  * RPA 运维工单管理系统 - 前端入口
  * 模块：constants / utils / state / customers / entry / list / stats
  */
-import { $, toast, escapeHtml, fmtMoney, fmtDays, api } from './utils.js';
-import { state, bridge } from './state.js';
+import { $, toast, escapeHtml, fmtMoney, fmtDays, api } from './utils.js?v=20261211e';
+import { state, bridge } from './state.js?v=20261211e';
 import {
   loadCustomers, initCustomersPage, renderCustomers,
   editCustomer, deleteCustomer
-} from './customers.js';
-import { initEntryPage, editOrder, deleteOrder } from './entry.js';
-import { initListPage, renderList } from './list.js';
-import { initStatsPage, renderStats } from './stats.js';
+} from './customers.js?v=20261211e';
+import { editOrder, deleteOrder, openEntryModal, closeEntryModal } from './entry.js?v=20261211e';
+import { initListPage, renderList } from './list.js?v=20261211e';
+import { initStatsPage, renderStats } from './stats.js?v=20261211f';
 
 function isListPage(name) {
   return /^list-/.test(name || '');
@@ -75,6 +75,10 @@ function refreshData() {
 }
 
 function loadPage(name) {
+  if (name === 'original' || name === 'change' || name === 'maintenance') {
+    return openEntryModal(name);
+  }
+  closeEntryModal();
   if (name !== state.editingType) { state.editingId = null; state.editingType = null; }
   state.currentPage = name;
   state.listPageType = listTypeFromPage(name);
@@ -98,7 +102,6 @@ function loadPage(name) {
       if (isListPage(name)) initListPage(state.listPageType);
       else if (name === 'stats') initStatsPage();
       else if (name === 'customers') initCustomersPage();
-      else initEntryPage(name);
       window.scrollTo(0, 0);
     })
     .catch(function (err) { toast(err.message); });
@@ -108,6 +111,8 @@ function loadPage(name) {
 bridge.loadPage = loadPage;
 bridge.refreshData = refreshData;
 bridge.getYear = getYear;
+bridge.openEntryModal = openEntryModal;
+bridge.closeEntryModal = closeEntryModal;
 
 window.App = {
   editOrder: editOrder,
@@ -124,6 +129,13 @@ function bindGlobalEvents() {
     state.listState.page = 1;
     refreshData();
   });
+  $('entryModal').addEventListener('click', function (e) {
+    if (e.target === $('entryModal')) closeEntryModal();
+  });
+  $('entryModalClose').addEventListener('click', closeEntryModal);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeEntryModal();
+  });
 }
 
 bindGlobalEvents();
@@ -131,5 +143,5 @@ loadCustomers();
 refreshYears().then(function () {
   renderSummary();
   renderOptions();
-  loadPage('original');
+  loadPage('list-original');
 });

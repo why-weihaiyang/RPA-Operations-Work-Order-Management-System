@@ -1,14 +1,20 @@
 /** 工单录入页：原始需求 / 变更需求 / 日常维护 */
-import { TYPE_NAMES, DATE_FIELDS } from './constants.js';
-import { $, toast, fmtMoney, api } from './utils.js';
-import { state, bridge } from './state.js';
-import { loadCustomers, fillCustomerSelect } from './customers.js';
+import { TYPE_NAMES, DATE_FIELDS, ACCEPT_STATUSES } from './constants.js?v=20261211e';
+import { $, toast, escapeHtml, fmtMoney, api } from './utils.js?v=20261211e';
+import { state, bridge } from './state.js?v=20261211e';
+import { loadCustomers, fillCustomerSelect } from './customers.js?v=20261211e';
 
-function listPageOfType(type) {
-  return type ? ('list-' + type) : 'list-original';
+function fillAcceptStatusSelect(select, selected) {
+  if (!select) return;
+  var cur = selected != null ? selected : (select.value || '');
+  select.innerHTML = ACCEPT_STATUSES.map(function (s) {
+    return '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>';
+  }).join('');
+  if (cur && ACCEPT_STATUSES.indexOf(cur) >= 0) select.value = cur;
+  else select.value = '未验收';
 }
 
-export function updatePreview(form) {
+export function updatePreview(form, syncAmount) {
   var type = form.getAttribute('data-type');
   var p = parseFloat(form.querySelector('[name=unit_price]').value) || 0;
   var days = 0;
@@ -20,7 +26,14 @@ export function updatePreview(form) {
   } else {
     days = parseFloat(form.querySelector('[name=person_days]').value) || 0;
   }
-  form.querySelector('.total-preview').textContent = '¥' + fmtMoney(days * p);
+  var amount = Math.round(days * p * 100) / 100;
+  var preview = form.querySelector('.total-preview');
+  if (preview) preview.textContent = '¥' + fmtMoney(amount);
+  // 仅新增需求有可编辑金额；改人天或单价时重算，提交和回填时保留手改值
+  if (syncAmount) {
+    var amountInput = form.querySelector('[name=amount]');
+    if (amountInput) amountInput.value = amount.toFixed(2);
+  }
 }
 
 export function applyCustomerUnitPrice(form) {
@@ -32,7 +45,7 @@ export function applyCustomerUnitPrice(form) {
     ? Number(c.maintenance_unit_price || 0)
     : Number(c.demand_unit_price || 0);
   form.querySelector('[name=unit_price]').value = price;
-  updatePreview(form);
+  updatePreview(form, true);
   return true;
 }
 
@@ -51,7 +64,7 @@ export function resetForm(form, clearEditing) {
   form.querySelector('.submit-btn').textContent = '提交录入';
   form.querySelector('.cancel-edit-btn').classList.add('hidden');
   form.querySelector('.editing-tip').classList.add('hidden');
-  updatePreview(form);
+  updatePreview(form, true);
   // 进入编辑页时 initEntryPage 也会调用 resetForm，此时不能清掉 editingId
   if (clearEditing !== false && state.editingType === type) {
     state.editingId = null;
@@ -63,7 +76,7 @@ function collectForm(form) {
   var data = { order_type: form.getAttribute('data-type') };
   Array.prototype.forEach.call(form.elements, function (el) {
     if (!el.name) return;
-    if (el.name === 'person_days' || el.name === 'unit_price' || el.name === 'work_hours') {
+    if (el.name === 'person_days' || el.name === 'unit_price' || el.name === 'work_hours' || el.name === 'amount') {
       data[el.name] = parseFloat(el.value) || 0;
     } else {
       data[el.name] = el.value.trim ? el.value.trim() : el.value;
@@ -100,23 +113,29 @@ function onSubmit(e) {
     resetForm(form);
     var y = data[dateField].slice(0, 4);
     if (bridge.getYear() !== 'all' && bridge.getYear() !== y) $('yearSelect').value = y;
+    if (bridge.closeEntryModal) bridge.closeEntryModal();
     bridge.refreshData();
-    return bridge.loadPage(listPageOfType(data.order_type));
   }).catch(function (err) { toast(err.message); });
 }
 
 export function initEntryPage(type) {
   var form = $('form-' + type);
+  if (type === 'original') {
+    fillAcceptStatusSelect(form.querySelector('[name=accept_status]'));
+  }
   form.addEventListener('submit', onSubmit);
   form.querySelector('.reset-btn').addEventListener('click', function () { resetForm(form, true); });
-  form.querySelector('.cancel-edit-btn').addEventListener('click', function () { resetForm(form, true); });
+  form.querySelector('.cancel-edit-btn').addEventListener('click', function () {
+    if (bridge.closeEntryModal) bridge.closeEntryModal();
+    else resetForm(form, true);
+  });
   var pdEl = form.querySelector('[name=person_days]');
   if (pdEl && pdEl.type !== 'hidden') {
-    pdEl.addEventListener('input', function () { updatePreview(form); });
+    pdEl.addEventListener('input', function () { updatePreview(form, true); });
   }
   var whEl = form.querySelector('[name=work_hours]');
   if (whEl) whEl.addEventListener('input', function () { updatePreview(form); });
-  form.querySelector('[name=unit_price]').addEventListener('input', function () { updatePreview(form); });
+  form.querySelector('[name=unit_price]').addEventListener('input', function () { updatePreview(form, true); });
   form.querySelector('[name=customer_name]').addEventListener('change', function () {
     applyCustomerUnitPrice(form);
   });
@@ -134,6 +153,37 @@ export function initEntryPage(type) {
   }
 }
 
+export function openEntryModal(type) {
+  var mask = $('entryModal');
+  var body = $('entryModalBody');
+  return fetch('/static/pages/' + type + '.html?v=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) {
+      if (!r.ok) throw new Error('录入页面加载失败');
+      return r.text();
+    })
+    .then(function (html) {
+      body.innerHTML = html;
+      var title = body.querySelector('.panel-title');
+      if (title) title.id = 'entryModalTitle';
+      mask.classList.remove('hidden');
+      mask.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('modal-open');
+      initEntryPage(type);
+    })
+    .catch(function (err) { toast(err.message); });
+}
+
+export function closeEntryModal() {
+  var mask = $('entryModal');
+  if (!mask || mask.classList.contains('hidden')) return;
+  mask.classList.add('hidden');
+  mask.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('modal-open');
+  $('entryModalBody').innerHTML = '';
+  state.editingId = null;
+  state.editingType = null;
+}
+
 export function editOrder(id, orderType) {
   var url = '/api/orders/' + id + (orderType ? ('?order_type=' + encodeURIComponent(orderType)) : '');
   api(url).then(function (res) {
@@ -141,11 +191,15 @@ export function editOrder(id, orderType) {
     state.editingId = id;
     state.editingType = o.order_type;
     loadCustomers().then(function () {
-      bridge.loadPage(o.order_type).then(function () {
+      openEntryModal(o.order_type).then(function () {
         // initEntryPage 的 resetForm 之后再次锁定编辑态，确保走 PUT 更新
         state.editingId = id;
         state.editingType = o.order_type;
         var form = $('form-' + o.order_type);
+        if (!form) return;
+        if (o.order_type === 'original') {
+          fillAcceptStatusSelect(form.querySelector('[name=accept_status]'), o.accept_status);
+        }
         Array.prototype.forEach.call(form.elements, function (el) {
           if (el.name && el.name !== 'customer_name' && o[el.name] !== undefined && o[el.name] !== null) el.value = o[el.name];
         });

@@ -1,6 +1,6 @@
 /** 客户缓存 + 客户管理页 */
-import { $, toast, escapeHtml, fmtMoney, api } from './utils.js';
-import { state } from './state.js';
+import { $, toast, escapeHtml, fmtMoney, api } from './utils.js?v=20261211e';
+import { state } from './state.js?v=20261211e';
 
 export function syncCustomerCache(list) {
   state.customersCache = list || [];

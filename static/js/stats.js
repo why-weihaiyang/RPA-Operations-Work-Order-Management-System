@@ -1,7 +1,7 @@
 /** 数据汇算页 */
-import { TYPE_NAMES } from './constants.js';
-import { $, toast, escapeHtml, fmtMoney, fmtDays, api } from './utils.js';
-import { state, bridge } from './state.js';
+import { TYPE_NAMES } from './constants.js?v=20261211e';
+import { $, toast, escapeHtml, fmtMoney, fmtDays, api } from './utils.js?v=20261211e';
+import { state, bridge } from './state.js?v=20261211e';
 
 function fillStats(tbodyId, tfootId, emptyId, obj, nameFn, withCustomer, total) {
   var keys = Object.keys(obj).sort();
