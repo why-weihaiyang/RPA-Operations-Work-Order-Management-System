@@ -286,8 +286,9 @@ tfoot td {
   display: flex; gap: 8px; align-items: center; justify-content: flex-end;
   flex-wrap: wrap; padding-bottom: 1px;
 }
+.query-actions a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .query-entry {
-  display: flex; align-items: flex-end; justify-content: flex-end;
+  display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px;
 }
 
 /* ===== 录入遮罩层 ===== */

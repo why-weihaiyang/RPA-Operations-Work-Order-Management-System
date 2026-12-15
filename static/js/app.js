@@ -8,8 +8,8 @@ import {
   loadCustomers, initCustomersPage, renderCustomers,
   editCustomer, deleteCustomer
 } from './customers.js?v=20261211e';
-import { editOrder, deleteOrder, openEntryModal, closeEntryModal } from './entry.js?v=20261211e';
-import { initListPage, renderList } from './list.js?v=20261211e';
+import { editOrder, deleteOrder, openEntryModal, closeEntryModal } from './entry.js?v=20261215b';
+import { initListPage, renderList } from './list.js?v=20261215c';
 import { initStatsPage, renderStats } from './stats.js?v=20261211f';
 
 function isListPage(name) {

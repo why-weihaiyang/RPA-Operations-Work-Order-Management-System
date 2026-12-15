@@ -1,23 +1,27 @@
-<!-- 分页面：变更需求录入（由主页面 index.html 动态加载） -->
+<!-- 分页面：变更需求录入（对齐《开发需求变更客户确认表》） -->
 <div class="panel">
-  <div class="panel-title">变更需求录入（已交付流程的需求变更）</div>
+  <div class="panel-title">变更需求录入（开发需求变更客户确认表）</div>
   <form id="form-change" class="form-grid" novalidate data-type="change">
     <div class="form-item"><label>项目名称<span class="req">*</span></label>
       <input type="text" name="project_name" list="dl-projects" required></div>
     <div class="form-item"><label>客户名称<span class="req">*</span></label>
       <select name="customer_name" required><option value="">请选择客户（先到客户管理新增）</option></select></div>
-    <div class="form-item"><label>流程名称</label>
-      <input type="text" name="process_name" list="dl-processes" placeholder="如：国资委快报-报表制作上传流程"></div>
-    <div class="form-item"><label>参与人员</label>
-      <input type="text" name="participants" list="dl-persons" placeholder="多人用逗号分隔，如：钟正东, 魏海洋"></div>
     <div class="form-item"><label>确认时间<span class="req">*</span></label>
       <input type="date" name="confirm_date" required></div>
+    <div class="form-item"><label>客户单位项目确认人</label>
+      <input type="text" name="customer_confirmer" placeholder="客户单位负责确认的人"></div>
+    <div class="form-item"><label>其他参加确认人员</label>
+      <input type="text" name="participants" list="dl-persons" placeholder="多人用顿号或逗号分隔，如：钟正东、魏海洋"></div>
+    <div class="form-item"><label>流程名称</label>
+      <input type="text" name="process_name" list="dl-processes" placeholder="如：商务发票打印流程"></div>
+    <div class="form-item full"><label>变更模块功能描述</label>
+      <textarea name="change_desc" rows="3" placeholder="如：1、登录页面更新 2、流程运行细节内容调整"></textarea></div>
     <div class="form-item"><label>确认意见</label>
       <select name="confirm_opinion"><option>同意</option><option>不同意</option><option>待定</option></select></div>
-    <div class="form-item full"><label>变更模块功能描述</label>
-      <textarea name="change_desc" rows="3" placeholder="如：1.新增字段；2.调整原有字段……"></textarea></div>
-    <div class="form-item full"><label>变更原因</label>
-      <textarea name="change_reason" rows="2" placeholder="如：流程所需数据与网站数据更新，不变更将导致数据缺失或异常"></textarea></div>
+    <div class="form-item"><label>实施经理</label>
+      <input type="text" name="implement_manager" placeholder="变更接收方实施经理"></div>
+    <div class="form-item full"><label>变更原因及影响分析</label>
+      <textarea name="change_reason" rows="3" placeholder="如：原网站无法打开，不变更将导致流程无法运行"></textarea></div>
     <div class="form-item"><label>变更人天<span class="req">*</span></label>
       <input type="number" name="person_days" min="0" step="0.5" required></div>
     <div class="form-item"><label>人天单价（元/人天）<span class="req">*</span></label>
@@ -29,11 +33,19 @@
         <option>已结算</option>
       </select></div>
     <div class="form-item"><label>金额（自动计算）</label>
-      <div class="total-preview">¥0.00</div></div>
+      <div class="total-preview">¥0.00</div>
+      <div class="field-hint plan-preview">项目计划应对措施：项目合计0人天，人天单价1500元/人天，总计0.00元</div></div>
+    <div class="form-item full"><label>变更确认意见</label>
+      <textarea name="confirm_comment" rows="2" placeholder="客户对本次变更的确认意见，选填"></textarea></div>
+    <div class="form-item full"><label>变更接收意见</label>
+      <textarea name="receive_comment" rows="2" placeholder="实施方接收意见，选填"></textarea></div>
+    <div class="form-item full"><label>报价单原件</label>
+      <div class="field-hint quote-file-tip">导入报价单只填入表单，不会直接入库。原件在点击「提交录入」后留底，之后可下载。</div></div>
     <div class="form-item full"><label>备注</label>
       <input type="text" name="remark" placeholder="选填"></div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary submit-btn">提交录入</button>
+      <button type="button" class="btn btn-outline import-quote-btn">导入报价单</button>
       <button type="button" class="btn btn-outline reset-btn">清空表单</button>
       <button type="button" class="btn btn-outline cancel-edit-btn hidden">取消编辑</button>
       <span class="editing-tip hidden">正在编辑已有工单，提交后将覆盖原记录</span>

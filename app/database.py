@@ -51,6 +51,7 @@ TABLE_FIELDS = {
         "project_name", "customer_name", "process_name", "participants",
         "person_days", "unit_price", "amount", "status", "remark",
         "change_desc", "change_reason", "confirm_date", "confirm_opinion",
+        "customer_confirmer", "confirm_comment", "receive_comment", "implement_manager",
     ],
     "maintenance": [
         "customer_name", "process_name", "participants",
@@ -123,6 +124,12 @@ CREATE TABLE IF NOT EXISTS `{DB_NAME}`.`change_orders` (
     change_reason   TEXT         NULL,
     confirm_date    VARCHAR(20)  NOT NULL DEFAULT '',
     confirm_opinion VARCHAR(20)  NOT NULL DEFAULT '同意',
+    customer_confirmer VARCHAR(100) NOT NULL DEFAULT '',
+    confirm_comment TEXT         NULL,
+    receive_comment TEXT         NULL,
+    implement_manager VARCHAR(100) NOT NULL DEFAULT '',
+    quote_file      VARCHAR(80)  NOT NULL DEFAULT '',
+    quote_file_name VARCHAR(255) NOT NULL DEFAULT '',
     {SYSTEM_COLS},
     INDEX idx_confirm_date (confirm_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -246,6 +253,24 @@ def _index_exists(cur, table: str, index_name: str) -> bool:
     return cur.fetchone()["c"] > 0
 
 
+def _ensure_change_columns(cur):
+    """变更报价单模板字段：客户确认人、确认/接收意见、实施经理"""
+    if not _table_exists(cur, "change_orders"):
+        return
+    alters = [
+        ("customer_confirmer", "ADD COLUMN customer_confirmer VARCHAR(100) NOT NULL DEFAULT '' AFTER confirm_opinion"),
+        ("confirm_comment", "ADD COLUMN confirm_comment TEXT NULL AFTER customer_confirmer"),
+        ("receive_comment", "ADD COLUMN receive_comment TEXT NULL AFTER confirm_comment"),
+        ("implement_manager", "ADD COLUMN implement_manager VARCHAR(100) NOT NULL DEFAULT '' AFTER receive_comment"),
+        ("quote_file", "ADD COLUMN quote_file VARCHAR(80) NOT NULL DEFAULT '' AFTER implement_manager"),
+        ("quote_file_name", "ADD COLUMN quote_file_name VARCHAR(255) NOT NULL DEFAULT '' AFTER quote_file"),
+    ]
+    for col, ddl in alters:
+        if not _column_exists(cur, "change_orders", col):
+            cur.execute(f"ALTER TABLE change_orders {ddl}")
+            print(f"[migrate] change_orders 新增字段: {col}")
+
+
 def _drop_maintenance_project_name(cur):
     """日常维护表移除 project_name（展示改用业务平台 process_name）"""
     if not _table_exists(cur, "maintenance_orders"):
@@ -284,6 +309,7 @@ def init_db():
             _migrate_from_work_orders(cur)
             _migrate_settle_status(cur)
             _drop_maintenance_project_name(cur)
+            _ensure_change_columns(cur)
             cur.execute("SELECT COUNT(*) AS c FROM customers")
             if cur.fetchone()["c"] == 0:
                 for name in PRESET_CUSTOMERS:

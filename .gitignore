@@ -9,6 +9,7 @@ venv/
 
 # Local runtime / IDE
 data/
+uploads/
 *.db
 .idea/
 .vscode/

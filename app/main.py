@@ -4,10 +4,12 @@ RPA 运维工单管理系统 - FastAPI 后端
 三类工单分表存储：original_orders / change_orders / maintenance_orders
 """
 import os
+import re
+import uuid
 from typing import Optional
 from urllib.parse import quote
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -17,14 +19,21 @@ try:
         get_conn, init_db, row_to_dict, fetch_all_orders,
         ORDER_TYPES, TABLE_MAP, TABLE_FIELDS, table_of,
     )
+    from .change_quote import parse_change_quote, ChangeQuoteError
 except ImportError:
     from database import (
         get_conn, init_db, row_to_dict, fetch_all_orders,
         ORDER_TYPES, TABLE_MAP, TABLE_FIELDS, table_of,
     )
+    from change_quote import parse_change_quote, ChangeQuoteError
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
+QUOTE_DIR = os.path.join(BASE_DIR, "uploads", "change_quotes")
+CHANGE_QUOTE_TEMPLATE = os.path.join(
+    BASE_DIR, "变更单模板表", "兴港变更报价单-商务发票打印流程20260817.docx"
+)
+_QUOTE_STORED_RE = re.compile(r"^\d+_[0-9a-f]{32}\.docx$")
 
 app = FastAPI(title="RPA 运维工单管理系统", version="1.1.0")
 init_db()
@@ -57,6 +66,10 @@ class OrderIn(BaseModel):
     change_reason: str = ""
     confirm_date: str = ""
     confirm_opinion: str = "同意"
+    customer_confirmer: str = ""
+    confirm_comment: str = ""
+    receive_comment: str = ""
+    implement_manager: str = ""
 
     maintain_type: str = "故障处理"
     issue_category: str = "技术问题"
@@ -147,11 +160,14 @@ def create_order(order: OrderIn):
         raise HTTPException(400, "项目名称不能为空")
 
     data = normalize_order_data(order)
+    return {"ok": True, "data": _insert_order_row(order, data)}
+
+
+def _insert_order_row(order: OrderIn, data: dict) -> dict:
     fields = TABLE_FIELDS[order.order_type]
     table = table_of(order.order_type)
     placeholders = ",".join(["%s"] * len(fields))
     sql = f"INSERT INTO `{table}` ({','.join(fields)}) VALUES ({placeholders})"
-
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(sql, [data.get(f, "") for f in fields])
@@ -159,7 +175,26 @@ def create_order(order: OrderIn):
             new_id = cur.lastrowid
             cur.execute(f"SELECT * FROM `{table}` WHERE id = %s", (new_id,))
             row = cur.fetchone()
-    return {"ok": True, "data": row_to_dict(row, order.order_type)}
+    return row_to_dict(row, order.order_type)
+
+
+@app.post("/api/orders/parse-change")
+async def parse_change_file(file: UploadFile = File(...)):
+    """只解析变更报价单，不入库。编辑已有工单时用来回填表单。"""
+    name = (file.filename or "").lower()
+    if not name.endswith(".docx"):
+        raise HTTPException(400, "请上传 .docx 变更报价单")
+    try:
+        parsed = parse_change_quote(await file.read())
+    except ChangeQuoteError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"ok": True, "data": parsed}
+
+
+@app.post("/api/orders/import-change")
+async def import_change_file(file: UploadFile = File(...)):
+    """兼容旧入口：只解析并回填，不写入工单。"""
+    return await parse_change_file(file)
 
 
 def filter_orders(orders, order_type=None, year=None, keyword=None,
@@ -188,8 +223,9 @@ def filter_orders(orders, order_type=None, year=None, keyword=None,
     if keyword:
         kw = keyword.strip().lower()
         fields = ["project_name", "customer_name", "process_name", "participants",
-                  "requirement_desc", "change_desc", "change_reason", "issue_desc",
-                  "resolve_result", "contract_no", "remark"]
+                  "customer_confirmer", "implement_manager",
+                  "requirement_desc", "change_desc", "change_reason", "confirm_comment",
+                  "receive_comment", "issue_desc", "resolve_result", "contract_no", "remark"]
         items = [o for o in items if any(kw in str(o.get(f) or "").lower() for f in fields)]
     return items
 
@@ -252,13 +288,109 @@ def delete_order(order_id: int, order_type: str = Query(..., description="工单
     if order_type not in ORDER_TYPES:
         raise HTTPException(400, "工单类型不合法")
     table = table_of(order_type)
+    stored = ""
     with get_conn() as conn:
         with conn.cursor() as cur:
+            if order_type == "change":
+                cur.execute(f"SELECT quote_file FROM `{table}` WHERE id = %s", (order_id,))
+                found = cur.fetchone()
+                stored = (found or {}).get("quote_file") or ""
             cur.execute(f"DELETE FROM `{table}` WHERE id = %s", (order_id,))
             conn.commit()
             if cur.rowcount == 0:
                 raise HTTPException(404, "工单不存在")
+    if order_type == "change" and stored and _QUOTE_STORED_RE.match(stored):
+        old_path = os.path.join(QUOTE_DIR, stored)
+        if os.path.isfile(old_path):
+            os.remove(old_path)
     return {"ok": True}
+
+
+def _safe_quote_name(name: str) -> str:
+    base = os.path.basename(name or "").replace('"', "").replace("\r", "").replace("\n", "")
+    base = base.strip() or "变更报价单.docx"
+    if not base.lower().endswith(".docx"):
+        base += ".docx"
+    return base[:180]
+
+
+def _quote_disk_path(stored: str) -> str:
+    if not stored or not _QUOTE_STORED_RE.match(stored):
+        raise HTTPException(404, "没有可下载的报价单")
+    path = os.path.join(QUOTE_DIR, stored)
+    if not os.path.isfile(path):
+        raise HTTPException(404, "报价单文件不存在")
+    return path
+
+
+@app.post("/api/orders/{order_id}/quote-file")
+async def save_quote_file(order_id: int, file: UploadFile = File(...),
+                          order_type: str = Query("change")):
+    """提交录入后保存报价单原件，供之后下载。"""
+    if order_type != "change":
+        raise HTTPException(400, "仅变更工单可留底报价单")
+    if not (file.filename or "").lower().endswith(".docx"):
+        raise HTTPException(400, "请上传 .docx 变更报价单")
+    blob = await file.read()
+    if not blob:
+        raise HTTPException(400, "报价单文件是空的")
+    table = table_of("change")
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(f"SELECT quote_file FROM `{table}` WHERE id = %s", (order_id,))
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(404, "工单不存在")
+            old = row.get("quote_file") or ""
+            stored = f"{order_id}_{uuid.uuid4().hex}.docx"
+            os.makedirs(QUOTE_DIR, exist_ok=True)
+            with open(os.path.join(QUOTE_DIR, stored), "wb") as fh:
+                fh.write(blob)
+            cur.execute(
+                f"UPDATE `{table}` SET quote_file = %s, quote_file_name = %s WHERE id = %s",
+                (stored, _safe_quote_name(file.filename), order_id),
+            )
+            conn.commit()
+    if old and old != stored and _QUOTE_STORED_RE.match(old):
+        old_path = os.path.join(QUOTE_DIR, old)
+        if os.path.isfile(old_path):
+            os.remove(old_path)
+    return {"ok": True, "data": {"quote_file": stored, "quote_file_name": _safe_quote_name(file.filename)}}
+
+
+@app.get("/api/orders/{order_id}/quote-file")
+def download_quote_file(order_id: int, order_type: str = Query("change")):
+    if order_type != "change":
+        raise HTTPException(404, "没有可下载的报价单")
+    table = table_of("change")
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"SELECT quote_file, quote_file_name FROM `{table}` WHERE id = %s",
+                (order_id,),
+            )
+            row = cur.fetchone()
+    if not row:
+        raise HTTPException(404, "工单不存在")
+    path = _quote_disk_path(row.get("quote_file") or "")
+    return FileResponse(
+        path,
+        filename=_safe_quote_name(row.get("quote_file_name") or ""),
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+
+
+@app.get("/api/templates/change-quote")
+def download_change_template():
+    """下载变更报价单模板（开发需求变更客户确认表）。"""
+    if not os.path.isfile(CHANGE_QUOTE_TEMPLATE):
+        raise HTTPException(404, "变更报价单模板不存在")
+    return FileResponse(
+        CHANGE_QUOTE_TEMPLATE,
+        filename="变更报价单模板.docx",
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 # ==================== 统计汇总 ====================
@@ -363,7 +495,8 @@ def export_excel(
     headers = ["序号", "工单类型", "项目名称", "客户名称", "业务平台/流程", "参与/处理人",
                "业务日期", "人天", "人天单价(元)", "金额(元)", "结算状态",
                "需求描述", "合同编号", "验收状态",
-               "变更功能描述", "变更原因", "确认意见",
+               "变更功能描述", "变更原因及影响分析", "确认意见",
+               "客户确认人", "变更确认意见", "变更接收意见", "实施经理",
                "问题类别", "问题现象描述及频次", "解决方案", "问题状态",
                "解决时间", "问题复杂度", "是否客户主动提出", "工作时长(小时)", "备注"]
     ws.append(headers)
@@ -388,6 +521,10 @@ def export_excel(
             o.get("change_desc", "") if is_c else "",
             o.get("change_reason", "") if is_c else "",
             o.get("confirm_opinion", "") if is_c else "",
+            o.get("customer_confirmer", "") if is_c else "",
+            o.get("confirm_comment", "") if is_c else "",
+            o.get("receive_comment", "") if is_c else "",
+            o.get("implement_manager", "") if is_c else "",
             o.get("issue_category", "") if is_m else "",
             o.get("issue_desc", "") if is_m else "",
             o.get("resolve_result", "") if is_m else "",
@@ -403,10 +540,11 @@ def export_excel(
     total_amount = round(sum(o.get("amount") or 0 for o in orders), 2)
     total_hours = round(sum((o.get("work_hours") or 0) for o in orders if o["order_type"] == "maintenance"), 1)
     ws.append(["合计", "", "", "", "", "", "", total_days, "", total_amount,
-               "", "", "", "", "", "", "", "", "", "", "", "", "", "", total_hours, ""])
+               "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", total_hours, ""])
     for c in ws[ws.max_row]:
         c.font = Font(bold=True)
-    widths = [6, 10, 24, 22, 22, 14, 12, 8, 12, 12, 10, 24, 12, 10, 24, 22, 10,
+    widths = [6, 10, 24, 22, 22, 14, 12, 8, 12, 12, 10, 24, 12, 10, 24, 28, 10,
+              14, 22, 22, 12,
               10, 28, 28, 10, 12, 10, 12, 12, 14]
     for idx, w in enumerate(widths, 1):
         ws.column_dimensions[chr(64 + idx) if idx <= 26 else "A" + chr(64 + idx - 26)].width = w

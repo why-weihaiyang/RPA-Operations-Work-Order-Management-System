@@ -3,6 +3,7 @@ import { TYPE_NAMES, DATE_FIELDS, ACCEPT_STATUSES } from './constants.js?v=20261
 import { $, toast, escapeHtml, fmtMoney, fmtDays, api } from './utils.js?v=20261211e';
 import { state, bridge } from './state.js?v=20261211e';
 import { loadCustomers, fillCustomerSelect } from './customers.js?v=20261211e';
+import { pickChangeQuote } from './entry.js?v=20261215b';
 
 function bizDate(o) { return o[DATE_FIELDS[o.order_type]] || ''; }
 
@@ -86,7 +87,7 @@ var LIST_VIEWS = {
   change: {
     sub: '展示确认意见、变更说明与结算状态等变更专属字段',
     dateLabel: '确认时间',
-    searchPh: '搜索：项目 / 客户 / 流程 / 人员 / 变更描述 / 变更原因',
+    searchPh: '搜索：项目 / 客户 / 流程 / 确认人 / 变更描述 / 变更原因',
     headers: [
       '序号', '项目名称', '客户名称', '流程名称', '确认时间', '确认意见',
       '变更说明', { text: '变更人天', cls: 'num' }, { text: '金额(元)', cls: 'num' },
@@ -293,6 +294,9 @@ function applyTypeChrome(listType) {
   Array.prototype.forEach.call(document.querySelectorAll('.original-only'), function (el) {
     el.classList.toggle('hidden', listType !== 'original');
   });
+  Array.prototype.forEach.call(document.querySelectorAll('.change-only'), function (el) {
+    el.classList.toggle('hidden', listType !== 'change');
+  });
   var acceptSel = $('q-acceptStatus');
   if (acceptSel) {
     var prev = acceptSel.value || state.queryState.acceptStatus || '';
@@ -346,6 +350,10 @@ export function initListPage(fixedType) {
     openEntryBtn.addEventListener('click', function () {
       bridge.openEntryModal(state.listPageType);
     });
+  }
+  var importChangeBtn = $('importChangeBtn');
+  if (importChangeBtn) {
+    importChangeBtn.addEventListener('click', function () { pickChangeQuote(); });
   }
 
   renderList();
