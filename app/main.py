@@ -9,7 +9,7 @@ import uuid
 from typing import Optional
 from urllib.parse import quote
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -20,12 +20,22 @@ try:
         ORDER_TYPES, TABLE_MAP, TABLE_FIELDS, table_of,
     )
     from .change_quote import parse_change_quote, ChangeQuoteError
+    from .entry_ingest import (
+        EntryIngestError, clean_entry_text, inspect_entry_file,
+    )
+    from .entry_pdf import render_pdf_pages
+    from .llm_multimodal import analyze_entry_multimodal
 except ImportError:
     from database import (
         get_conn, init_db, row_to_dict, fetch_all_orders,
         ORDER_TYPES, TABLE_MAP, TABLE_FIELDS, table_of,
     )
     from change_quote import parse_change_quote, ChangeQuoteError
+    from entry_ingest import (
+        EntryIngestError, clean_entry_text, inspect_entry_file,
+    )
+    from entry_pdf import render_pdf_pages
+    from llm_multimodal import analyze_entry_multimodal
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -146,6 +156,60 @@ def find_order(cur, order_id: int, order_type: Optional[str] = None):
         if row:
             return row_to_dict(row, t)
     return None
+
+
+# ==================== 录入辅助：取入与传入 ====================
+
+class EntryTextIn(BaseModel):
+    """文本识别请求：清洗后交给共用的多模态大模型入口。"""
+    order_type: str
+    text: str = ""
+
+
+def _ensure_order_type(order_type: str) -> str:
+    value = (order_type or "").strip()
+    if value not in ORDER_TYPES:
+        raise HTTPException(400, "工单类型不合法")
+    return value
+
+
+@app.post("/api/entry/parse-text")
+def parse_entry_text(payload: EntryTextIn):
+    """接收粘贴文本。文本与文件共用同一个多模态分析入口。"""
+    order_type = _ensure_order_type(payload.order_type)
+    try:
+        text = clean_entry_text(payload.text)
+    except EntryIngestError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    data = analyze_entry_multimodal(order_type, text=text)
+    return {"ok": True, "data": data}
+
+
+@app.post("/api/entry/parse-file")
+async def parse_entry_file(order_type: str = Form(...), file: UploadFile = File(...)):
+    """接收图片或 PDF。PDF 先转成页面图片，再与文本共用同一个多模态分析入口。"""
+    order_type = _ensure_order_type(order_type)
+    blob = await file.read()
+    try:
+        meta = inspect_entry_file(file.filename or "", file.content_type or "", blob)
+        images = None
+        page_count = meta["page_count"]
+        if meta["file_kind"] == "pdf":
+            images = render_pdf_pages(blob)
+            page_count = len(images)
+    except EntryIngestError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    data = analyze_entry_multimodal(
+        order_type,
+        file_bytes=blob,
+        filename=meta["filename"],
+        content_type=meta["content_type"],
+        file_kind=meta["file_kind"],
+        page_count=page_count,
+        size=meta["size"],
+        images=images,
+    )
+    return {"ok": True, "data": data}
 
 
 # ==================== 工单 CRUD ====================

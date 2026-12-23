@@ -9,7 +9,7 @@ echo ============================================
 echo.
 
 REM 检查依赖是否安装，未安装则自动安装
-python -c "import fastapi, uvicorn, openpyxl" 2>nul
+python -c "import fastapi, uvicorn, openpyxl, pymupdf" 2>nul
 if errorlevel 1 (
     echo [提示] 首次运行，正在安装依赖...
     pip install -r requirements.txt

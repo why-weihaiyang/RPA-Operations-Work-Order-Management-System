@@ -3,7 +3,7 @@ import { TYPE_NAMES, DATE_FIELDS, ACCEPT_STATUSES } from './constants.js?v=20261
 import { $, toast, escapeHtml, fmtMoney, fmtDays, api } from './utils.js?v=20261211e';
 import { state, bridge } from './state.js?v=20261211e';
 import { loadCustomers, fillCustomerSelect } from './customers.js?v=20261211e';
-import { pickChangeQuote } from './entry.js?v=20261215b';
+import { pickChangeQuote } from './entry.js?v=20261223d';
 
 function bizDate(o) { return o[DATE_FIELDS[o.order_type]] || ''; }
 

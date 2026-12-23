@@ -3,3 +3,4 @@ uvicorn==0.32.1
 python-multipart==0.0.20
 openpyxl==3.1.5
 pymysql==1.1.1
+pymupdf==2.2

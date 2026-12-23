@@ -217,11 +217,306 @@ export function pickChangeQuote() {
   input.click();
 }
 
+var ENTRY_FIELD_NAMES = {
+  original: [
+    'project_name', 'customer_name', 'process_name', 'participants', 'contract_no',
+    'start_date', 'requirement_desc', 'person_days', 'unit_price', 'accept_status',
+    'accept_date', 'status', 'amount', 'remark'
+  ],
+  change: [
+    'project_name', 'customer_name', 'confirm_date', 'customer_confirmer', 'participants',
+    'process_name', 'change_desc', 'confirm_opinion', 'implement_manager', 'change_reason',
+    'person_days', 'unit_price', 'status', 'confirm_comment', 'receive_comment', 'remark'
+  ],
+  maintenance: [
+    'customer_name', 'process_name', 'issue_category', 'maintain_date', 'issue_desc',
+    'participants', 'issue_status', 'resolve_result', 'resolve_date', 'complexity',
+    'customer_raised', 'work_hours', 'unit_price', 'status', 'remark'
+  ]
+};
+
+var ENTRY_ENUMS = {
+  original: {
+    accept_status: ['待开发', '未上线', '已上线', '未验收', '已验收'],
+    status: ['未结算', '已结算']
+  },
+  change: {
+    confirm_opinion: ['同意', '不同意', '待定'],
+    status: ['未结算', '已结算']
+  },
+  maintenance: {
+    issue_category: ['技术问题', '业务问题', '其他'],
+    issue_status: ['解决中', '已解决', '无法解决'],
+    complexity: ['高', '中', '低'],
+    customer_raised: ['是', '否'],
+    status: ['待确认', '已确认', '已结算']
+  }
+};
+
+var ENTRY_DATE_FIELDS = {
+  original: ['start_date', 'accept_date'],
+  change: ['confirm_date'],
+  maintenance: ['maintain_date', 'resolve_date']
+};
+
+var ENTRY_NUMBER_FIELDS = {
+  original: ['person_days', 'unit_price', 'amount'],
+  change: ['person_days', 'unit_price'],
+  maintenance: ['work_hours', 'unit_price']
+};
+
+function smartIngestHtml() {
+  return '' +
+    '<div class="smart-ingest" id="smartIngestPanel">' +
+      '<div class="smart-ingest-title">智能识别</div>' +
+      '<div class="field-hint">粘贴文本，或上传图片/PDF。识别成功后会直接写入下方输入框，不会自动入库。</div>' +
+      '<textarea id="smartIngestText" rows="4" placeholder="粘贴需求描述、聊天记录、邮件正文或问题记录"></textarea>' +
+      '<div class="smart-ingest-actions">' +
+        '<button type="button" class="btn btn-primary" id="smartIngestTextBtn">传入文本</button>' +
+        '<button type="button" class="btn btn-outline" id="smartIngestFileBtn">上传图片或 PDF</button>' +
+        '<input type="file" id="smartIngestFile" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" hidden>' +
+      '</div>' +
+      '<div class="smart-ingest-status" id="smartIngestStatus">等待传入文本或文件。</div>' +
+      '<pre class="smart-ingest-result hidden" id="smartIngestResult"></pre>' +
+    '</div>';
+}
+
+function setSmartIngestBusy(busy) {
+  var textBtn = $('smartIngestTextBtn');
+  var fileBtn = $('smartIngestFileBtn');
+  if (textBtn) textBtn.disabled = !!busy;
+  if (fileBtn) fileBtn.disabled = !!busy;
+}
+
+function showSmartIngestResult(ok, message, detail) {
+  var status = $('smartIngestStatus');
+  var result = $('smartIngestResult');
+  if (status) {
+    status.textContent = message || '';
+    status.classList.toggle('is-error', !ok);
+    status.classList.toggle('is-ok', !!ok);
+  }
+  if (!result) return;
+  if (detail) {
+    result.textContent = detail;
+    result.classList.remove('hidden');
+  } else {
+    result.textContent = '';
+    result.classList.add('hidden');
+  }
+}
+
+function formatIngestDetail(data) {
+  if (!data) return '';
+  var lines = [
+    '阶段：' + (data.stage || ''),
+    '工单类型：' + (data.order_type || ''),
+    '来源：' + (data.source_type || ''),
+    '共用多模态接口：' + (data.llm_shared_endpoint ? '是' : '否'),
+    '大模型已接入：' + (data.llm_ready ? '是' : '否')
+  ];
+  if (data.source_type === 'text') {
+    lines.push('接收文本：');
+    lines.push(data.received_text || '');
+  } else {
+    lines.push('文件名：' + (data.filename || ''));
+    lines.push('类型：' + (data.content_type || ''));
+    lines.push('大小：' + (data.size || 0) + ' 字节');
+    lines.push('页数：' + (data.page_count || 0));
+  }
+  return lines.join('\n');
+}
+
+function parseEntryResponse(res) {
+  return res.json().then(function (body) {
+    if (!res.ok) {
+      var detail = body && body.detail;
+      throw new Error(typeof detail === 'string' ? detail : '传入失败');
+    }
+    return body;
+  });
+}
+
+function applyAnalyzeResult(orderType, data) {
+  var form = $('form-' + orderType);
+  if (!form) throw new Error('当前录入表单未打开');
+  return loadCustomers().then(function () {
+    var result = applyStandardFields(form, (data && data.fields) || {});
+    if (!result.filled.length) {
+      showSmartIngestResult(true, data.message || '识别完成，但没有可写入的字段');
+      toast(data.message || '识别完成，但没有可写入的字段');
+      return;
+    }
+    var message = data.message || ('已写入 ' + result.filled.length + ' 个字段，请核对后提交');
+    if (result.warnings.length) message += '。' + result.warnings.join('；');
+    showSmartIngestResult(true, message);
+    toast('识别结果已填入表单，请核对');
+  });
+}
+
+function submitSmartText(orderType) {
+  var text = (($('smartIngestText') && $('smartIngestText').value) || '').trim();
+  if (!text) {
+    showSmartIngestResult(false, '请粘贴需要传入的文本');
+    toast('请粘贴需要传入的文本');
+    return;
+  }
+  setSmartIngestBusy(true);
+  showSmartIngestResult(true, '正在识别文本…');
+  fetch('/api/entry/parse-text', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order_type: orderType, text: text })
+  }).then(parseEntryResponse).then(function (body) {
+    return applyAnalyzeResult(orderType, body.data || {});
+  }).catch(function (err) {
+    showSmartIngestResult(false, err.message || '文本识别失败');
+    toast(err.message || '文本识别失败');
+  }).then(function () {
+    setSmartIngestBusy(false);
+  });
+}
+
+function submitSmartFile(orderType, file) {
+  if (!file) return;
+  setSmartIngestBusy(true);
+  showSmartIngestResult(true, '正在识别文件…');
+  var fd = new FormData();
+  fd.append('order_type', orderType);
+  fd.append('file', file);
+  fetch('/api/entry/parse-file', { method: 'POST', body: fd })
+    .then(parseEntryResponse)
+    .then(function (body) {
+      return applyAnalyzeResult(orderType, body.data || {});
+    })
+    .catch(function (err) {
+      showSmartIngestResult(false, err.message || '文件识别失败');
+      toast(err.message || '文件识别失败');
+    })
+    .then(function () {
+      setSmartIngestBusy(false);
+      var input = $('smartIngestFile');
+      if (input) input.value = '';
+    });
+}
+
+function bindSmartIngest(orderType) {
+  var textBtn = $('smartIngestTextBtn');
+  var fileBtn = $('smartIngestFileBtn');
+  var fileInput = $('smartIngestFile');
+  if (textBtn) {
+    textBtn.addEventListener('click', function () { submitSmartText(orderType); });
+  }
+  if (fileBtn && fileInput) {
+    fileBtn.addEventListener('click', function () { fileInput.click(); });
+    fileInput.addEventListener('change', function () {
+      var file = fileInput.files && fileInput.files[0];
+      if (file) submitSmartFile(orderType, file);
+    });
+  }
+}
+
+function normalizeDateValue(value) {
+  var text = String(value == null ? '' : value).trim();
+  if (!text) return '';
+  var iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  var slash = text.match(/^(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})$/);
+  var cn = text.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日$/);
+  var parts = iso || slash || cn;
+  if (!parts) return '';
+  var y = parts[1];
+  var m = ('0' + parts[2]).slice(-2);
+  var d = ('0' + parts[3]).slice(-2);
+  var stamp = y + '-' + m + '-' + d;
+  var dt = new Date(stamp + 'T00:00:00');
+  if (isNaN(dt.getTime())) return '';
+  if (dt.getFullYear() !== Number(y) || dt.getMonth() + 1 !== Number(m) || dt.getDate() !== Number(d)) return '';
+  return stamp;
+}
+
+function matchCustomerName(rawName) {
+  var name = String(rawName || '').trim();
+  var list = state.customerOptions || [];
+  if (!name) return { matched: '', candidates: [] };
+  if (list.indexOf(name) >= 0) return { matched: name, candidates: [name] };
+  var hits = list.filter(function (item) {
+    return item.indexOf(name) >= 0 || name.indexOf(item) >= 0;
+  });
+  if (hits.length === 1) return { matched: hits[0], candidates: hits };
+  return { matched: '', candidates: hits };
+}
+
+function applyStandardFields(form, fields) {
+  var type = form.getAttribute('data-type');
+  var names = ENTRY_FIELD_NAMES[type] || [];
+  var enums = ENTRY_ENUMS[type] || {};
+  var dateFields = ENTRY_DATE_FIELDS[type] || [];
+  var numberFields = ENTRY_NUMBER_FIELDS[type] || [];
+  var filled = [];
+  var warnings = [];
+  var hasUnitPrice = false;
+  var hasAmount = false;
+
+  names.forEach(function (name) {
+    if (name === 'customer_name') return;
+    if (!Object.prototype.hasOwnProperty.call(fields, name)) return;
+    var raw = fields[name];
+    if (raw == null || raw === '') return;
+    var el = form.querySelector('[name="' + name + '"]');
+    if (!el) return;
+    var value = raw;
+    if (dateFields.indexOf(name) >= 0) {
+      value = normalizeDateValue(raw);
+      if (!value) {
+        warnings.push(name + ' 日期无法识别，已跳过');
+        return;
+      }
+    } else if (enums[name]) {
+      value = String(raw).trim();
+      if (enums[name].indexOf(value) < 0) {
+        warnings.push(name + ' 不在允许范围内，已跳过');
+        return;
+      }
+    } else if (numberFields.indexOf(name) >= 0) {
+      var num = parseFloat(raw);
+      if (isNaN(num)) {
+        warnings.push(name + ' 不是有效数字，已跳过');
+        return;
+      }
+      value = num;
+      if (name === 'unit_price') hasUnitPrice = true;
+      if (name === 'amount') hasAmount = true;
+    } else {
+      value = String(raw).trim();
+    }
+    el.value = value;
+    filled.push(name);
+  });
+
+  if (Object.prototype.hasOwnProperty.call(fields, 'customer_name') && fields.customer_name) {
+    var match = matchCustomerName(fields.customer_name);
+    var customerEl = form.querySelector('[name=customer_name]');
+    if (match.matched && customerEl) {
+      fillCustomerSelect(customerEl, false, match.matched);
+      filled.push('customer_name');
+      if (!hasUnitPrice) applyCustomerUnitPrice(form);
+    } else if (match.candidates.length > 1) {
+      warnings.push('客户名称匹配到多个候选，请手工选择');
+    } else {
+      warnings.push('客户名称未匹配到已有客户，请手工选择');
+    }
+  }
+
+  updatePreview(form, type === 'original' && !hasAmount);
+  return { filled: filled, warnings: warnings };
+}
+
 export function initEntryPage(type) {
   var form = $('form-' + type);
   if (type === 'original') {
     fillAcceptStatusSelect(form.querySelector('[name=accept_status]'));
   }
+  bindSmartIngest(type);
   form.addEventListener('submit', onSubmit);
   form.querySelector('.reset-btn').addEventListener('click', function () { resetForm(form, true); });
   var importBtn = form.querySelector('.import-quote-btn');
@@ -266,6 +561,8 @@ export function openEntryModal(type) {
       body.innerHTML = html;
       var title = body.querySelector('.panel-title');
       if (title) title.id = 'entryModalTitle';
+      var form = body.querySelector('form');
+      if (form) form.insertAdjacentHTML('beforebegin', smartIngestHtml());
       mask.classList.remove('hidden');
       mask.setAttribute('aria-hidden', 'false');
       document.body.classList.add('modal-open');

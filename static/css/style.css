@@ -317,6 +317,39 @@ tfoot td {
 .modal-close:hover { background: #e2e8f0; color: var(--text); }
 .modal-dialog .panel-title { padding-right: 40px; }
 body.modal-open { overflow: hidden; }
+
+/* ===== 录入智能识别 / 传入确认 ===== */
+.smart-ingest {
+  margin: 0 0 18px; padding: 14px 16px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, #f8fbff 0%, #f8fafc 100%);
+}
+.smart-ingest-title {
+  font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 6px;
+}
+.smart-ingest textarea {
+  width: 100%; margin-top: 10px; padding: 9px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 14px; font-family: inherit; resize: vertical; min-height: 88px;
+}
+.smart-ingest textarea:focus {
+  outline: none; border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.smart-ingest-actions {
+  display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;
+}
+.smart-ingest-actions .btn:disabled { opacity: .55; cursor: not-allowed; }
+.smart-ingest-status {
+  margin-top: 10px; font-size: 13px; color: var(--text-light);
+}
+.smart-ingest-status.is-ok { color: var(--success); font-weight: 600; }
+.smart-ingest-status.is-error { color: var(--danger); font-weight: 600; }
+.smart-ingest-result {
+  margin-top: 8px; padding: 10px 12px; max-height: 180px; overflow: auto;
+  background: #fff; border: 1px dashed var(--border-strong); border-radius: 8px;
+  font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+}
 @keyframes modalIn {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
